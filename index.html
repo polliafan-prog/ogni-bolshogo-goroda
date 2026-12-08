@@ -209,7 +209,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <button class="st glass" data-s="city"><span class="si"><svg><use href="#icCity"/></svg></span><span><b>Огни небоскрёбов</b><small id="stCity"></small></span></button>
   <button class="st glass" data-s="tree"><span class="si"><svg><use href="#icTree"/></svg></span><span><b>Игрушечный поезд</b><small id="stTree"></small></span></button>
  </div>
- <div id="say" class="glass" hidden><div class="tx"><span class="lab">Скажи</span><span class="w" id="sayW"></span></div></div>
+ <div id="say" class="glass" hidden><div class="tx"><span class="lab">Задание</span><span class="w" id="sayW"></span></div></div>
  <button class="btn gold" id="nextBtn" hidden><span id="nextT">Дальше</span><small class="kb">или пробел</small></button>
 </section>
 
@@ -966,10 +966,10 @@ mergeStatic(CITY);
 /* ---- небоскрёбы: окна зажигаются снизу вверх ---- */
 const TWV=`varying vec3 vW;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const TWF=`uniform vec3 uBase;uniform float uLit,uFrac,uSeed,uY0,uHt,uGlow,uGray,uPulse,uKind;varying vec3 vW;varying vec3 vN;
-uniform float uWs;
+uniform float uWs;uniform float uGT;
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+uSeed)*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}
-void main(){float hy=(vW.y-uY0)/uHt;vec3 base=mix(uBase*(.6+.5*hy),vec3(.34,.37,.46)*(.85+.4*hy)*(1.+.5*uPulse),uGray);
+void main(){float hy=(vW.y-uY0)/uHt;vec3 base=mix(uBase*(.6+.5*hy),vec3(.34,.37,.46)*uGT*1.4,uGray);
  float dd=length(vW-cameraPosition);float hzk=smoothstep(50.,300.,dd)*.8;vec3 hzc=vec3(.26,.27,.4);
  if(abs(vN.y)>.5){gl_FragColor=vec4(mix(base*.7,hzc,hzk*.8*(1.-.92*uGray)),1.);return;}
  float hx=abs(vN.x)>.5?vW.z:vW.x;float yy=vW.y-uY0;
@@ -985,8 +985,8 @@ void main(){float hy=(vW.y-uY0)/uHt;vec3 base=mix(uBase*(.6+.5*hy),vec3(.34,.37,
  float pier=smoothstep(lo.x-fw.x,lo.x+fw.x,f.x)*(1.-smoothstep(hi.x-fw.x,hi.x+fw.x,f.x));
  float spand=smoothstep(.0,.06,f.y)*(1.-smoothstep(lo.y-.02,lo.y+.02,f.y));
  vec3 L=normalize(vec3(-.55,.35,.75));float lam=.55+.6*max(0.,dot(vN,L))+.12*max(0.,vN.x);float ao=.55+.45*smoothstep(0.,.25,hy);
- vec3 wall=base*(.8+.4*st)*course*brick*lam*ao*(.9+.25*hy);
- wall+=vec3(.9,.6,.32)*.10*(1.-smoothstep(0.,.18,hy))*(1.-uGray*.6);
+ vec3 wall=base*(.8+.4*st)*course*brick*lam*ao*mix(.9+.25*hy,1.,uGray);
+ wall+=vec3(.9,.6,.32)*.10*(1.-smoothstep(0.,.18,hy))*(1.-uGray);
  wall*=1.+.1*(1.-pier)*(1.-win)*fine+.06*(1.-smoothstep(.0,.07,f.y))*fine;
  wall=mix(wall,wall*1.18,smoothstep(.9,.97,f.y)*fine*(1.-win));
  float r=hs(id+floor(vN.xz*3.+.5)*17.);
@@ -994,7 +994,7 @@ void main(){float hy=(vW.y-uY0)/uHt;vec3 base=mix(uBase*(.6+.5*hy),vec3(.34,.37,
  vec3 wc=mix(vec3(1.,.64,.28),vec3(1.,.88,.6),hs(id*1.7+3.));if(hs(id*2.3+9.)<.12)wc=vec3(.62,.78,1.);
  float ys=smoothstep(.0,1.,fract(yy*.3+id.x*.0));
  vec3 glassDark=vec3(.05,.06,.085)+(uKind>1.5?vec3(.05,.08,.14)*(.35+hy)*(.6+.8*hs(id+5.)):vec3(.0));
- vec3 dark=mix(glassDark,vec3(.12,.14,.2)*(1.+.3*uPulse),uGray);
+ vec3 dark=mix(glassDark,vec3(.12,.14,.2)*(.7+.3*uGT),uGray);
  // рамы и импосты окон
  float mull=uKind>1.5?1.:(1.-.5*(smoothstep(.46,.5,abs(f.x-.5)*-1.+.5)*0.));
  vec3 winc=mix(dark,wc*1.15*(.7+.35*hs(id+1.)),lit);
@@ -1009,7 +1009,7 @@ const TEX_MARK=canvasTex(128,128,(x,w)=>{const g=x.createRadialGradient(64,64,0,
 const CROWN_ON=[0xffd27a,0xffe6b0,0xffc060,0xfff0d0,0xffb050,0xffdc90];
 function skyscraper(x,z,w,h,style,seed,R2){const g=new T.Group();g.position.set(x,G,z);CITY.add(g);
  const base=new T.Color([0x3b4766,0x45506e,0x5a5450,0x3a4058,0x6a5e52,0x4a556f,0x544c48][Math.floor(R2()*7)]);const frac=.34+R2()*.2;
- const far=Math.hypot(x,z)>FARD;const m=far?{far:1}:new T.ShaderMaterial({uniforms:{uBase:{value:base},uLit:{value:1.25},uFrac:{value:frac},uSeed:{value:seed},uY0:{value:G},uHt:{value:h},uGlow:{value:0},uGray:{value:0},uPulse:{value:0},uKind:{value:style%3}},vertexShader:TWV,fragmentShader:TWF,extensions:{derivatives:true}});
+ const far=Math.hypot(x,z)>FARD;const m=far?{far:1}:new T.ShaderMaterial({uniforms:{uBase:{value:base},uLit:{value:1.25},uFrac:{value:frac},uSeed:{value:seed},uY0:{value:G},uHt:{value:h},uGlow:{value:0},uGray:{value:0},uPulse:{value:0},uKind:{value:style%3},uGT:{value:1}},vertexShader:TWV,fragmentShader:TWF,extensions:{derivatives:true}});
  const crown0=new T.Color(R2()<.12?0xffb860:0x484852).multiplyScalar(.5);const crownM=new T.MeshBasicMaterial({color:crown0.clone(),fog:false});
  const parts=[];const T0={g,m,crownM,crown0,frac,parts,x,z,w,h,lit:1};
  const TB=[];const bx=(sx,sy,sz,y,ox=0,oz=0)=>{const o=new T.Mesh(new T.BoxGeometry(sx,sy,sz),m);o.position.set(ox,y+sy/2,oz);g.add(o);parts.push(o);o.userData.tw=T0;TB.push([sx,sy,sz,y,ox,oz,o]);return o};
@@ -1043,7 +1043,7 @@ function skyscraper(x,z,w,h,style,seed,R2){const g=new T.Group();g.position.set(
 function nycTower(kind,w,h,seed,R2){const g=new T.Group();g.position.set(0,G,-120);CITY.add(g);
  kind%=6;h*=1.25;w*=.8;const uk=[2,0,2,2,0,2][kind];
  const base=new T.Color([0x3b4766,0x45506e,0x5a5450,0x3a4058,0x6a5e52,0x4a556f][Math.floor(R2()*6)]);const frac=.5+R2()*.2;
- const m=new T.ShaderMaterial({uniforms:{uBase:{value:base},uLit:{value:1.25},uFrac:{value:frac},uSeed:{value:seed},uY0:{value:G},uHt:{value:h},uGlow:{value:0},uGray:{value:0},uPulse:{value:0},uKind:{value:uk},uWs:{value:.4}},vertexShader:TWV,fragmentShader:TWF,extensions:{derivatives:true}});
+ const m=new T.ShaderMaterial({uniforms:{uBase:{value:base},uLit:{value:1.25},uFrac:{value:frac},uSeed:{value:seed},uY0:{value:G},uHt:{value:h},uGlow:{value:0},uGray:{value:0},uPulse:{value:0},uKind:{value:uk},uWs:{value:.4},uGT:{value:[.62,.75,.88,1,1.12,1.25][Math.floor(Math.random()*6)]}},vertexShader:TWV,fragmentShader:TWF,extensions:{derivatives:true}});
  const crown0=new T.Color(0x484852).multiplyScalar(.5);const crownM=new T.MeshBasicMaterial({color:crown0.clone(),fog:false});
  const parts=[];const T0={g,m,crownM,crown0,frac,parts,x:0,z:-120,w,h,lit:1,spare:1};
  const add=(geo,mat,x,y,z)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);g.add(o);parts.push(o);o.userData.tw=T0;o.userData.dyn=1;return o};
@@ -1097,7 +1097,7 @@ let fwOn=0,fwNext=0,fwSnd=0;UPD.add(dt=>{fwSnd-=dt;if(fwOn>0){fwOn-=dt;fwNext-=d
 // задания: серые небоскрёбы, в них зажигаются окна
 function resetTowers(){for(const t of SKY){if(t.lg)t.lg.visible=false;if(t.spare){t.act=0;t.g.visible=false;t.g.scale.y=1}t.lit=1;const u=t.m.uniforms;u.uLit.value=1.25;u.uFrac.value=t.frac;u.uGlow.value=0;u.uGray.value=0;u.uPulse.value=0;t.crownM.color.copy(t.crown0)}}
 function darkTower(t){t.lit=0;const u=t.m.uniforms;u.uLit.value=0;u.uFrac.value=.74;u.uGray.value=1;t.crownM.color.set(0x5a5e6a);t.ph=Math.random()*6}
-UPD.add((dt,t)=>{for(const s of ST.city.list||[]){if(s.lit)continue;s.m.uniforms.uPulse.value=.5+.5*Math.sin(t*2.6+s.ph);s.crownM.color.setRGB(.5+.5*s.m.uniforms.uPulse.value,.55+.45*s.m.uniforms.uPulse.value,.7+.3*s.m.uniforms.uPulse.value)}});
+UPD.add((dt,t)=>{for(const s of ST.city.list||[]){if(s.lit)continue;s.m.uniforms.uPulse.value=0;s.crownM.color.setRGB(.5+.5*s.m.uniforms.uPulse.value,.55+.45*s.m.uniforms.uPulse.value,.7+.3*s.m.uniforms.uPulse.value)}});
 
 /* ======================= ИГРУШЕЧНАЯ ЖЕЛЕЗНАЯ ДОРОГА ======================= */
 const TRC=new T.Vector3(TRX,0,2.95),TRA=2.5,TRB=3.2;
@@ -1337,7 +1337,7 @@ function enterStation(id){if(ST[id].done){hint(id==='city'?'Здесь все н
  if(id==='city'&&!ST.city.placed){placeTowers();ST.city.placed=true}
  setWin(id==='city');setCanyon(id!=='city');
  if(id==='tree')kitMove('tree');else kitMove('sill');uiMode();showSay();$('nextT').textContent=id==='city'?'Зажечь небоскрёб':'В вагон!';
- hint(id==='city'?'Скажи слово или выполни задание и нажми на серый небоскрёб: в нём загорятся окна':'Скажи слово или выполни задание и нажми на игрушку: она запрыгнет в вагончик',6000)}
+ hint(id==='city'?'Выполни задание и нажми на серый небоскрёб: в нём загорятся окна':'Выполни задание и нажми на игрушку: она запрыгнет в вагончик',6000)}
 function finishStation(id){const s=ST[id];s.done=true;$('nextBtn').hidden=true;$('say').hidden=true;
  setTimeout(()=>{sWin();KS.happy=2.5;kitHop()},500);
  if(id==='city'){fwOn=4.5;fwSnd=4.5;shootingStar()}else{sToot();moveTrain(TL*1.5,6)}
